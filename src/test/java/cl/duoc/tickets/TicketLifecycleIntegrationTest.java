@@ -10,6 +10,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -41,6 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.s3.bucket=bucket-test"
 })
 @AutoConfigureMockMvc
+@WithMockUser // las pruebas funcionales corren autenticadas; la seguridad se prueba aparte
 class TicketLifecycleIntegrationTest {
 
     @TempDir
@@ -159,5 +163,40 @@ class TicketLifecycleIntegrationTest {
         }
         mvc.perform(post("/api/tickets").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict());
+    }
+
+    // ------------------------------------------------------------------ SEGURIDAD
+
+    @Test
+    @WithAnonymousUser
+    void sinTokenResponde401() throws Exception {
+        mvc.perform(get("/api/eventos"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")));
+        mvc.perform(post("/api/tickets").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/tickets/1")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/estadisticas/eventos")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void healthEsPublico() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void conJwtDeAzureAdAccedeYExponeClaims() throws Exception {
+        mvc.perform(get("/api/auth/me").with(jwt().jwt(j -> j
+                        .subject("app-123")
+                        .claim("tid", "tenant-test")
+                        .claim("azp", "client-postman")
+                        .claim("roles", java.util.List.of("Tickets.Admin")))
+                        .authorities((org.springframework.core.convert.converter.Converter<org.springframework.security.oauth2.jwt.Jwt, java.util.Collection<org.springframework.security.core.GrantedAuthority>>) cl.duoc.tickets.config.SecurityConfig::authorities)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("app-123"))
+                .andExpect(jsonPath("$.tenantId").value("tenant-test"))
+                .andExpect(jsonPath("$.authorities", org.hamcrest.Matchers.hasItem("ROLE_Tickets.Admin")));
     }
 }

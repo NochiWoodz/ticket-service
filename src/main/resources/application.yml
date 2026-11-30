@@ -17,6 +17,15 @@ spring:
     open-in-view: false
     properties:
       hibernate.format_sql: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Azure AD (Microsoft Entra ID) - tokens v2.0
+          issuer-uri: https://login.microsoftonline.com/${AZURE_TENANT_ID:common}/v2.0
+          jwk-set-uri: https://login.microsoftonline.com/${AZURE_TENANT_ID:common}/discovery/v2.0/keys
+          # Client ID (GUID) de la App registration y su Application ID URI
+          audiences: ${AZURE_AUDIENCES:api://ticket-service}
   h2:
     console:
       enabled: ${H2_CONSOLE:false}

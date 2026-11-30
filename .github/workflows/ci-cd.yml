@@ -16,6 +16,9 @@ env:
   # En AWS Academy la IP publica cambia al reiniciar el laboratorio: actualizar aqui (o con el secret EC2_HOST)
   EC2_HOST: ${{ secrets.EC2_HOST || 'PENDIENTE' }}
   S3_BUCKET: ${{ secrets.S3_BUCKET || 'PENDIENTE' }}
+  # Azure AD (IdaaS): valores publicos de la App registration
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || 'PENDIENTE' }}
+  AZURE_AUDIENCES: ${{ secrets.AZURE_AUDIENCES || 'PENDIENTE' }}
 
 jobs:
   # 1) Compilar y ejecutar las pruebas automatizadas
@@ -104,7 +107,7 @@ jobs:
           host: ${{ env.EC2_HOST }}
           username: ${{ env.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: IMAGE,S3_BUCKET,AWS_REGION,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN
+          envs: IMAGE,S3_BUCKET,AWS_REGION,AZURE_TENANT_ID,AZURE_AUDIENCES,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN
           script: |
             set -e
             echo ">> Verificando que el EFS este montado en /mnt/efs"
@@ -131,6 +134,8 @@ jobs:
               -e EFS_BASE_PATH=/data/efs \
               -e S3_BUCKET="$S3_BUCKET" \
               -e AWS_REGION="${AWS_REGION:-us-east-1}" \
+              -e AZURE_TENANT_ID="$AZURE_TENANT_ID" \
+              -e AZURE_AUDIENCES="$AZURE_AUDIENCES" \
               $CRED_ARGS \
               "$IMAGE"
 
