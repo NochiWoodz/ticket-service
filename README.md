@@ -14,6 +14,16 @@ Push a main ──► GitHub Actions ──► mvn verify ──► docker build
                                                                    └── AWS SDK v2 ──► S3 (bucket por evento/usuario)
 ```
 
+## Semana 6 — API Gateway + Azure AD + Spring Security
+
+- **IdaaS:** Azure AD (tenant `duocsantiago`), App registration `ticket-service-api` (rol `Tickets.ReadWrite`, tokens v2) y cliente `ticket-service-postman` (client credentials).
+- **Backend:** Spring Security como OAuth2 Resource Server (`SecurityConfig`), valida firma, `iss` y `aud`; todo `/api/**` exige JWT. `GET /api/auth/me` muestra los claims.
+- **AWS:** `deploy/semana6-aws.sh` (CloudShell) crea S3, EC2 con Docker, Elastic IP y un HTTP API de API Gateway con autorizador JWT de Azure AD y las 19 rutas registradas.
+- **Pruebas:** `postman/ticket-service-semana6.postman_collection.json` (pegar `clientSecret` en Variables) · `deploy/semana6-test.sh` (CloudShell).
+- **Documentación:** `docs/semana6/`.
+
+Variables nuevas: `AZURE_TENANT_ID`, `AZURE_AUDIENCES` (Client ID y `api://Client ID` de la API).
+
 ## Endpoints
 
 | Método | Ruta | Descripción |
