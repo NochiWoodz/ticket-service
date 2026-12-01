@@ -13,13 +13,15 @@ FROM eclipse-temurin:17-jre
 LABEL org.opencontainers.image.title="ticket-service" \
       org.opencontainers.image.description="Sistema de Gestion de Reservas de Eventos con Tickets (EFS + S3)"
 
-# Usuario sin privilegios (UID 1000). El directorio del EFS en el host debe pertenecer a 1000:1000
-RUN groupadd -g 1000 app && useradd -u 1000 -g app -m -s /usr/sbin/nologin app \
-    && mkdir -p /data/efs && chown -R app:app /data
+# Usuario sin privilegios (UID 1000). La imagen base (Ubuntu 24.04) ya trae un usuario con UID 1000
+# ("ubuntu"), asi que solo se crea si no existe. El directorio de datos en el host debe ser 1000:1000
+RUN (getent group 1000 >/dev/null || groupadd -g 1000 app) \
+    && (id -u 1000 >/dev/null 2>&1 || useradd -u 1000 -g 1000 -m -s /usr/sbin/nologin app) \
+    && mkdir -p /data/efs && chown -R 1000:1000 /data
 WORKDIR /app
-COPY --from=build --chown=app:app /build/target/ticket-service.jar app.jar
+COPY --from=build --chown=1000:1000 /build/target/ticket-service.jar app.jar
 
-USER app
+USER 1000:1000
 ENV EFS_BASE_PATH=/data/efs \
     JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseContainerSupport"
 VOLUME ["/data/efs"]

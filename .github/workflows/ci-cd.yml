@@ -52,6 +52,9 @@ jobs:
       - name: Compilar y probar
         run: mvn -B clean verify
 
+      - name: Verificar que la imagen Docker construye
+        run: docker build -t ticket-service:ci .
+
       - name: Publicar reportes de pruebas
         if: always()
         uses: actions/upload-artifact@v4
