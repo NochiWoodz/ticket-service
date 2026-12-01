@@ -140,7 +140,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJoYWNrZXIifQ.firma-falsa",
+                  "value": "token-invalido-de-prueba",
                   "type": "string"
                 }
               ]
