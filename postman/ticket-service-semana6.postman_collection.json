@@ -124,7 +124,12 @@
           "name": "Token invalido -> 401",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenFalso}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/eventos",
               "host": [
@@ -136,14 +141,7 @@
               ]
             },
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "token-invalido-de-prueba",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
           "event": [
@@ -1592,6 +1590,10 @@
     {
       "key": "hoy",
       "value": ""
+    },
+    {
+      "key": "tokenFalso",
+      "value": "no-es-un-jwt-valido"
     }
   ],
   "auth": {
