@@ -13,7 +13,7 @@
 
     <groupId>cl.duoc</groupId>
     <artifactId>ticket-service</artifactId>
-    <version>2.0.0</version>
+    <version>3.0.0</version>
     <name>ticket-service</name>
     <description>Sistema de Gestion de Reservas de Eventos con Tickets - EFS + S3 + API Gateway + Azure AD (CDY2204)</description>
 
@@ -68,6 +68,22 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Mensajeria asincrona: RabbitMQ (AMQP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <!-- Oracle Cloud (Autonomous Database) via JDBC -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.oracle.database.jdbc</groupId>
+            <artifactId>ojdbc11</artifactId>
             <scope>runtime</scope>
         </dependency>
 

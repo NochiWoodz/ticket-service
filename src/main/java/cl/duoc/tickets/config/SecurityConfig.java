@@ -33,6 +33,10 @@ import java.util.*;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    /** App roles definidos en Azure AD B2C (claim "roles" del JWT). */
+    public static final String ROL_DESCARGA = "Tickets.Descarga";
+    public static final String ROL_GESTION = "Tickets.ReadWrite";
+
     private final ObjectMapper objectMapper;
 
     public SecurityConfig(ObjectMapper objectMapper) {
@@ -49,8 +53,14 @@ public class SecurityConfig {
                 // Solo el health check queda publico (lo usan el pipeline y el balanceo)
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // Todos los endpoints de negocio requieren un JWT valido de Azure AD
-                .requestMatchers("/api/**").authenticated()
+                // Rol 1 (Tickets.Descarga): SOLO puede usar los endpoints de descarga de tickets.
+                // Rol 2 (Tickets.ReadWrite): gestion completa (tambien puede descargar).
+                .requestMatchers(HttpMethod.GET, "/api/tickets/*/descargar", "/api/tickets/descargar")
+                    .hasAnyRole(ROL_DESCARGA, ROL_GESTION)
+                // Cualquier token valido puede consultar sus propios claims
+                .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                // Todo el resto de endpoints de negocio exige el rol de gestion
+                .requestMatchers("/api/**").hasRole(ROL_GESTION)
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

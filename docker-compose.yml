@@ -1,0 +1,51 @@
+# Semana 8: RabbitMQ + ticket-service en contenedores Docker (desarrollo local o EC2).
+#   docker compose up -d --build
+# Variables (archivo .env, NO versionado): RABBIT_PASSWORD, S3_BUCKET, AZURE_TENANT_ID, AZURE_AUDIENCES,
+#   ORACLE_ENABLED, ORACLE_URL, ORACLE_USER, ORACLE_PASSWORD
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: tickets
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:-tickets-local}
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # consola de administracion
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ticket-service:
+    build: .
+    container_name: ticket-service
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      RABBIT_HOST: rabbitmq
+      RABBIT_USER: tickets
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:-tickets-local}
+      EFS_BASE_PATH: /data/efs
+      S3_BUCKET: ${S3_BUCKET:-tickets-eventos-bucket}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AZURE_TENANT_ID: ${AZURE_TENANT_ID:-common}
+      AZURE_AUDIENCES: ${AZURE_AUDIENCES:-api://ticket-service}
+      ORACLE_ENABLED: ${ORACLE_ENABLED:-false}
+      ORACLE_URL: ${ORACLE_URL:-}
+      ORACLE_USER: ${ORACLE_USER:-ADMIN}
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:-}
+    volumes:
+      - ticket-data:/data/efs
+
+volumes:
+  rabbitmq-data:
+  ticket-data:

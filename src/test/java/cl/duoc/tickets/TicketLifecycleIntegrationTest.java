@@ -41,10 +41,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1",
-        "app.s3.bucket=bucket-test"
+        "app.s3.bucket=bucket-test",
+        "app.rabbit.enabled=false",
+        "management.health.rabbit.enabled=false"
 })
 @AutoConfigureMockMvc
-@WithMockUser // las pruebas funcionales corren autenticadas; la seguridad se prueba aparte
+@WithMockUser(roles = "Tickets.ReadWrite") // las pruebas funcionales corren con el rol de gestion
 class TicketLifecycleIntegrationTest {
 
     @TempDir
@@ -198,5 +200,40 @@ class TicketLifecycleIntegrationTest {
                 .andExpect(jsonPath("$.subject").value("app-123"))
                 .andExpect(jsonPath("$.tenantId").value("tenant-test"))
                 .andExpect(jsonPath("$.authorities", org.hamcrest.Matchers.hasItem("ROLE_Tickets.Admin")));
+    }
+
+    // ------------------------------------------------------------------ ROLES (Semana 8)
+
+    @Test
+    @WithMockUser(roles = "Tickets.Descarga")
+    void rolDescargaSoloPuedeDescargar() throws Exception {
+        // Puede usar los endpoints de descarga (404/409 de negocio, pero NO 403)
+        mvc.perform(get("/api/tickets/9999/descargar")).andExpect(status().isNotFound());
+        // No puede usar el resto
+        mvc.perform(get("/api/eventos")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/tickets").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/tickets/1")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/estadisticas/eventos")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/cola/consumir")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "OtroRol")
+    void tokenSinRolesValidosRecibe403() throws Exception {
+        mvc.perform(get("/api/eventos")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/tickets/1/descargar")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void colaYOracleConRolGestion() throws Exception {
+        // Con RabbitMQ deshabilitado el ticket se genera igual (el envio queda marcado en X-Cola)
+        mvc.perform(post("/api/tickets").contentType(MediaType.APPLICATION_JSON).content("""
+                {"eventoCodigo":"evento456","usuarioId":"usuarioQ","nombreAsistente":"Q","categoria":"General"}
+                """))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("X-Cola", org.hamcrest.Matchers.startsWith("DESHABILITADA")));
+        mvc.perform(get("/api/cola/oracle")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalEnTabla").value(0));
     }
 }

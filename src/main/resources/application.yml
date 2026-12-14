@@ -26,6 +26,17 @@ spring:
           jwk-set-uri: https://login.microsoftonline.com/${AZURE_TENANT_ID:common}/discovery/v2.0/keys
           # Client ID (GUID) de la App registration y su Application ID URI
           audiences: ${AZURE_AUDIENCES:api://ticket-service}
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:guest}
+    password: ${RABBIT_PASSWORD:guest}
+    # Confirmaciones del broker y devolucion de mensajes no enrutables:
+    # permiten detectar que un envio a la cola 1 fallo y derivarlo a la cola 2
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
   h2:
     console:
       enabled: ${H2_CONSOLE:false}
@@ -50,6 +61,20 @@ app:
     auto-upload: ${S3_AUTO_UPLOAD:true}
   seed:
     enabled: ${SEED_ENABLED:true}
+  rabbit:
+    enabled: ${RABBIT_ENABLED:true}
+    exchange: tickets.exchange
+    cola1: tickets.cola1
+    cola2: tickets.cola2.errores
+    routing-key: tickets.cola1
+    confirm-timeout-ms: 5000
+  oracle:
+    # Tabla nueva para Semana 8: TICKETS_COLA_S8 en Oracle Cloud (Autonomous Database)
+    enabled: ${ORACLE_ENABLED:false}
+    url: ${ORACLE_URL:}
+    username: ${ORACLE_USER:ADMIN}
+    password: ${ORACLE_PASSWORD:}
+    tabla: TICKETS_COLA_S8
 
 management:
   endpoints:
